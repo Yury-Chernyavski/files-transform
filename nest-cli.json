@@ -3,6 +3,7 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "entryFile": "core/main",
+  "exec": "tsc-alias -p tsconfig.build.json && node",
   "compilerOptions": {
     "deleteOutDir": true
   }

@@ -1,7 +1,7 @@
 import { AuditService } from '@/common/audit/audit.service.js';
 import { UserStatus } from '@/generated/prisma/enums.js';
 import { jwtConfig } from '@/modules/auth/config/jwt.config.js';
-import { TJwtServicePayload } from '@/modules/auth/types/jwt-service.js';
+import { JwtServicePayload } from '@/modules/auth/types/jwt-service.js';
 import { RbacService } from '@/modules/rbac/services/rbac.service.js';
 import { UserService } from '@/modules/users/user.service.js';
 import {
@@ -31,7 +31,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: TJwtServicePayload) {
+  async validate(payload: JwtServicePayload) {
     if (payload.type !== 'access' || typeof payload.sub !== 'string') {
       throw new UnauthorizedException('Unauthorized user');
     }

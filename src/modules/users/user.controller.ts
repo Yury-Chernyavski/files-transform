@@ -4,6 +4,7 @@ import type { TAuth } from '@/modules/auth/types/auth.types.js';
 import { RequirePermission } from '@/modules/rbac/decorators/require-permission.js';
 import { PermissionGuard } from '@/modules/rbac/guards/permissions.guard.js';
 import { ConfirmEmailChangeDto } from '@/modules/users/dto/confirm-email-change.dto.js';
+import { ListUserQueryDto } from '@/modules/users/dto/list-users-query.dto.js';
 import { RemoveUserConfirm } from '@/modules/users/dto/remove-user-confirm.dto.js';
 import { RemoveUserDto } from '@/modules/users/dto/remove-user.dto.js';
 import { UpdateEmailDto } from '@/modules/users/dto/update-email.dto.js';
@@ -20,6 +21,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -32,8 +34,8 @@ export class UserController {
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermission('users', 'read')
   @Get()
-  findAll() {
-    return this.userService.findAll();
+  findAll(@Query() query: ListUserQueryDto) {
+    return this.userService.findAll(query);
   }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)

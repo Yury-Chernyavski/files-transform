@@ -42,7 +42,8 @@ export class AuthController {
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
-
+  
+  @HttpCode(HttpStatus.OK)
   @Post('confirm-email')
   confirmEmail(@Body() dto: ConfirmEmailDto) {
     return this.authService.confirmEmail(dto);

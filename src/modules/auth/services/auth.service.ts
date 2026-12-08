@@ -13,7 +13,7 @@ import { RegisterDto } from '@/modules/auth/dto/register.dto.js';
 import { ResendOtpDto } from '@/modules/auth/dto/resend-otp.dto.js';
 import { LoginAttemptService } from '@/modules/auth/services/login-attempt.service.js';
 import { OtpService } from '@/modules/auth/services/otp.service.js';
-import { TJwtServicePayload } from '@/modules/auth/types/jwt-service.js';
+import { JwtServicePayload } from '@/modules/auth/types/jwt-service.js';
 import { UserService } from '@/modules/users/user.service.js';
 import { PrismaService } from '@/prisma/prisma.service.js';
 import {
@@ -160,7 +160,7 @@ export class AuthService {
     }
 
     if (!existUser) {
-      throw new NotFoundException('User not found')
+      throw new NotFoundException('User not found');
     }
 
     if (
@@ -262,9 +262,9 @@ export class AuthService {
   }
 
   async refresh(token: string) {
-    let payload: null | TJwtServicePayload = null;
+    let payload: null | JwtServicePayload = null;
     try {
-      payload = this.jwtService.verify<TJwtServicePayload>(token, {
+      payload = this.jwtService.verify<JwtServicePayload>(token, {
         secret: jwtConfig.refresh.secret,
         issuer: jwtConfig.issuer,
         audience: jwtConfig.audience,

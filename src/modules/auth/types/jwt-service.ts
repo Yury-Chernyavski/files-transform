@@ -1,1 +1,1 @@
-export type TJwtServicePayload = { sub: string; type: 'access' | 'refresh' };
+export type JwtServicePayload = { sub: string; type: 'access' | 'refresh' };

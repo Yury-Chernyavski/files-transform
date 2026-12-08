@@ -5,10 +5,21 @@ import { Prisma } from '@/generated/prisma/client.js';
 import { UserStatus } from '@/generated/prisma/enums.js';
 import { OtpService } from '@/modules/auth/services/otp.service.js';
 import { TAuth } from '@/modules/auth/types/auth.types.js';
-import { RemoveUserConfirm } from '@/modules/users/dto/remove-user-confirm.dto.js';
+import { statusFilters } from '@/modules/users/constants/statusFilters.js';
+import { ListUserQueryDto } from '@/modules/users/dto/list-users-query.dto.js';
 import { UpdateEmailDto } from '@/modules/users/dto/update-email.dto.js';
 import { UpdatePasswordDto } from '@/modules/users/dto/update-password.dto.js';
 import { UpdateProfileDto } from '@/modules/users/dto/update-profile.dto.js';
+import {
+  buildUserListCursorConditions,
+  decodeUserListCursor,
+  encodeUserListCursor,
+} from '@/modules/users/helpers/cursors/user-list.cursor.js';
+import { mapUserStatus } from '@/modules/users/mappers/user-status.mapper.js';
+import {
+  UserListCursor,
+  UserListResponse,
+} from '@/modules/users/types/user-list.types.js';
 import { PrismaService } from '@/prisma/prisma.service.js';
 import {
   BadRequestException,
@@ -78,18 +89,70 @@ export class UserService {
     });
   }
 
-  async findAll() {
-    return this.prisma.user.findMany({
-      where: {
-        deletedAt: null,
-      },
+  async findAll(query: ListUserQueryDto): Promise<UserListResponse> {
+    
+    const baseWhere = query.status
+      ? statusFilters[query.status]
+      : { deletedAt: null };
+
+    const sortField = query.sort === 'created_at' ? 'createdAt' : 'email';
+
+    const cursor: null | UserListCursor = query.cursor
+      ? decodeUserListCursor(query.cursor, query.sort, query.order)
+      : null;
+
+    const where: Prisma.UserWhereInput = cursor
+      ? {
+          AND: [baseWhere, buildUserListCursorConditions(cursor)],
+        }
+      : baseWhere;
+
+    const users = await this.prisma.user.findMany({
+      where,
+      orderBy: [{ [sortField]: query.order }, { id: query.order }],
       select: {
         id: true,
         email: true,
         name: true,
         createdAt: true,
+        status: true,
+        deletedAt: true,
       },
+      take: query.limit + 1,
     });
+
+    const hasNextPage = users.length > query.limit;
+    const pageUsers = users.slice(0, query.limit);
+
+    const items = pageUsers.map((user) => ({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      createdAt: user.createdAt,
+      status: mapUserStatus(user.status, user.deletedAt),
+    }));
+
+    let newCursor: null | string = null;
+
+    if (hasNextPage) {
+      const lastUser = pageUsers[pageUsers.length - 1];
+      const cursor: UserListCursor = {
+        v: 1,
+        sort: query.sort,
+        order: query.order,
+        value:
+          query.sort === 'created_at'
+            ? lastUser.createdAt.toISOString()
+            : lastUser.email,
+        id: lastUser.id,
+      };
+      newCursor = encodeUserListCursor(cursor);
+    }
+
+    return {
+      items,
+      nextCursor: newCursor,
+    };
   }
 
   async findOne(id: string) {

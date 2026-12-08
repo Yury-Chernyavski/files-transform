@@ -38,6 +38,7 @@ lerna-debug.log*
 
 .claude/
 .cursor/
+.agents/
 *.log
 
 LOCAL_*.md
