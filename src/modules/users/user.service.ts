@@ -26,6 +26,7 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
@@ -33,6 +34,7 @@ import { randomBytes } from 'crypto';
 
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
@@ -89,8 +91,10 @@ export class UserService {
     });
   }
 
-  async findAll(query: ListUserQueryDto): Promise<UserListResponse> {
-    
+  async findAll(
+    query: ListUserQueryDto,
+    actorUserId: string,
+  ): Promise<UserListResponse> {
     const baseWhere = query.status
       ? statusFilters[query.status]
       : { deletedAt: null };
@@ -106,6 +110,11 @@ export class UserService {
           AND: [baseWhere, buildUserListCursorConditions(cursor)],
         }
       : baseWhere;
+
+    await this.rateLimitService.consume(
+      `ratelimit:users:list:${actorUserId}`,
+      10,
+    );
 
     const users = await this.prisma.user.findMany({
       where,
@@ -131,6 +140,18 @@ export class UserService {
       createdAt: user.createdAt,
       status: mapUserStatus(user.status, user.deletedAt),
     }));
+
+    this.logger.log(
+      `Users list success: actorUserId=${actorUserId}, ` +
+        `limit=${query.limit}, ` +
+        `status=${query.status ?? 'all'}, ` +
+        `sort=${query.sort}, ` +
+        `order=${query.order}, ` +
+        `hasQ=${Boolean(query.q)}, ` +
+        `hasCursor=${Boolean(query.cursor)}, ` +
+        `result=200, ` +
+        `count=${items.length}`,
+    );
 
     let newCursor: null | string = null;
 

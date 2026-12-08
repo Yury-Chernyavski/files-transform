@@ -34,8 +34,8 @@ export class UserController {
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermission('users', 'read')
   @Get()
-  findAll(@Query() query: ListUserQueryDto) {
-    return this.userService.findAll(query);
+  findAll(@Query() query: ListUserQueryDto, @CurrentUser() user: TAuth) {
+    return this.userService.findAll(query, user.id);
   }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
