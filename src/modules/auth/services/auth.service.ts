@@ -163,10 +163,7 @@ export class AuthService {
       throw new NotFoundException('User not found');
     }
 
-    if (
-      !existUser ||
-      !(await bcrypt.compare(dto.password, existUser.password))
-    ) {
+    if (!(await bcrypt.compare(dto.password, existUser.password))) {
       await this.auditService.authLog({
         action: 'LOGIN_FAILED',
         actorId: existUser?.id ?? null,

@@ -1,5 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
 import { AppService } from '@/core/app.service.js';
+import { Controller } from '@nestjs/common';
 
 @Controller()
 export class AppController {

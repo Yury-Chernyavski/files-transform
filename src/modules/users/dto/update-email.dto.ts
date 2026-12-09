@@ -1,9 +1,7 @@
 import {
   IsEmail,
   IsNotEmpty,
-  IsString,
-  Matches,
-  MinLength,
+  IsString
 } from 'class-validator';
 
 export class UpdateEmailDto {

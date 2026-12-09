@@ -138,18 +138,18 @@ export class UserService {
       };
     }
 
-    const wereConditions: Prisma.UserWhereInput[] = [baseWhere];
+    const whereConditions: Prisma.UserWhereInput[] = [baseWhere];
 
     if (cursor) {
-      wereConditions.push(buildUserListCursorConditions(cursor));
+      whereConditions.push(buildUserListCursorConditions(cursor));
     }
 
     if (searchCondition) {
-      wereConditions.push(searchCondition);
+      whereConditions.push(searchCondition);
     }
 
     const where: Prisma.UserWhereInput = {
-      AND: wereConditions,
+      AND: whereConditions,
     };
 
     await this.rateLimitService.consume(

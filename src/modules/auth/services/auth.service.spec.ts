@@ -288,21 +288,17 @@ describe('AuthService', () => {
       };
     }
 
-    it('returns 401 and LOGIN_FAILED when the email is unknown', async () => {
+    it('returns 404 when the email is unknown', async () => {
       userService.findByEmail.mockResolvedValue(null);
 
       await expect(authService.login(loginDto)).rejects.toBeInstanceOf(
-        UnauthorizedException,
+        NotFoundException,
       );
 
       expect(userService.findByEmail).toHaveBeenCalledWith(normalizedEmail);
-      expect(auditService.authLog).toHaveBeenCalledWith({
-        action: 'LOGIN_FAILED',
-        actorId: null,
-        metadata: { email: normalizedEmail, reason: 'invalid_credentials' },
-      });
+      expect(auditService.authLog).not.toHaveBeenCalledWith();
       expect(jwtService.sign).not.toHaveBeenCalled();
-      expect(rateLimitService.recordLoginFailure).toHaveBeenCalledWith(
+      expect(rateLimitService.recordLoginFailure).not.toHaveBeenCalledWith(
         normalizedEmail,
         undefined,
       );

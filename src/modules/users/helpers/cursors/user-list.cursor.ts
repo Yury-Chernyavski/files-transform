@@ -9,7 +9,6 @@ import {
   UserListCursor,
 } from '@/modules/users/types/user-list.types.js';
 import { BadRequestException } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import { Buffer } from 'node:buffer';
 
 const isUserListCursor = (value: unknown): value is UserListCursor => {

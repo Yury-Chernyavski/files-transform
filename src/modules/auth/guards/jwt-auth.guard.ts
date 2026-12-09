@@ -1,5 +1,4 @@
 import { AuditService } from '@/common/audit/audit.service.js';
-import { TAuth } from '@/modules/auth/types/auth.types.js';
 import {
   ExecutionContext,
   Injectable,
@@ -20,21 +19,21 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
 
   handleRequest<TAuth>(err: unknown, user: TAuth | false | null, info?: Error) {
     if (info?.name === 'TokenExpiredError') {
-      // this.auditService.authLog({
-      //   action: 'AUTH_DENIED',
-      //   actorId: null,
-      //   metadata: { reason: 'JWT_EXPIRED' },
-      // });
+      this.auditService.authLog({
+        action: 'AUTH_DENIED',
+        actorId: null,
+        metadata: { reason: 'JWT_EXPIRED' },
+      });
 
       throw new AuthDeniedException('JWT_EXPIRED');
     }
 
     if (info?.name === 'JsonWebTokenError') {
-      // await this.auditService.authLog({
-      //   action: 'AUTH_DENIED',
-      //   actorId: null,
-      //   metadata: { reason: 'INVALID_SIGNATURE' },
-      // });
+      this.auditService.authLog({
+        action: 'AUTH_DENIED',
+        actorId: null,
+        metadata: { reason: 'INVALID_SIGNATURE' },
+      });
 
       throw new AuthDeniedException('INVALID_SIGNATURE');
     }

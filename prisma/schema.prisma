@@ -34,6 +34,10 @@ model User {
   userRoles UserRole[]
   deletedAt DateTime?
 
+  @@index([createdAt, id])
+  @@index([status, createdAt, id])
+  @@index([deletedAt, createdAt, id])
+  
   @@map("users")
 }
 
