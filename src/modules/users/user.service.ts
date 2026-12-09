@@ -13,7 +13,7 @@ import { UpdateProfileDto } from '@/modules/users/dto/update-profile.dto.js';
 import {
   buildUserListCursorConditions,
   decodeUserListCursor,
-  encodeUserListCursor,
+  encodeUserListCursor
 } from '@/modules/users/helpers/cursors/user-list.cursor.js';
 import { mapUserStatus } from '@/modules/users/mappers/user-status.mapper.js';
 import {
@@ -30,6 +30,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { isUUID } from 'class-validator';
 import { randomBytes } from 'crypto';
 
 @Injectable()
@@ -92,24 +93,64 @@ export class UserService {
   }
 
   async findAll(
-    query: ListUserQueryDto,
+    {
+      cursor: queryCursor,
+      sort,
+      order,
+      q: search,
+      limit,
+      status,
+    }: ListUserQueryDto,
     actorUserId: string,
   ): Promise<UserListResponse> {
-    const baseWhere = query.status
-      ? statusFilters[query.status]
-      : { deletedAt: null };
+    let searchCondition: Prisma.UserWhereInput | undefined;
 
-    const sortField = query.sort === 'created_at' ? 'createdAt' : 'email';
+    const baseWhere = status ? statusFilters[status] : { deletedAt: null };
 
-    const cursor: null | UserListCursor = query.cursor
-      ? decodeUserListCursor(query.cursor, query.sort, query.order)
+    const sortField = sort === 'created_at' ? 'createdAt' : 'email';
+
+    const cursor: null | UserListCursor = queryCursor
+      ? decodeUserListCursor(queryCursor, sort, order)
       : null;
 
-    const where: Prisma.UserWhereInput = cursor
-      ? {
-          AND: [baseWhere, buildUserListCursorConditions(cursor)],
-        }
-      : baseWhere;
+    if (search) {
+      const searchConditions: Prisma.UserWhereInput[] = [
+        {
+          email: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          name: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      ];
+
+      if (isUUID(search)) {
+        searchConditions.push({ id: search });
+      }
+
+      searchCondition = {
+        OR: searchConditions,
+      };
+    }
+
+    const wereConditions: Prisma.UserWhereInput[] = [baseWhere];
+
+    if (cursor) {
+      wereConditions.push(buildUserListCursorConditions(cursor));
+    }
+
+    if (searchCondition) {
+      wereConditions.push(searchCondition);
+    }
+
+    const where: Prisma.UserWhereInput = {
+      AND: wereConditions,
+    };
 
     await this.rateLimitService.consume(
       `ratelimit:users:list:${actorUserId}`,
@@ -118,7 +159,7 @@ export class UserService {
 
     const users = await this.prisma.user.findMany({
       where,
-      orderBy: [{ [sortField]: query.order }, { id: query.order }],
+      orderBy: [{ [sortField]: order }, { id: order }],
       select: {
         id: true,
         email: true,
@@ -127,11 +168,11 @@ export class UserService {
         status: true,
         deletedAt: true,
       },
-      take: query.limit + 1,
+      take: limit + 1,
     });
 
-    const hasNextPage = users.length > query.limit;
-    const pageUsers = users.slice(0, query.limit);
+    const hasNextPage = users.length > limit;
+    const pageUsers = users.slice(0, limit);
 
     const items = pageUsers.map((user) => ({
       id: user.id,
@@ -143,12 +184,12 @@ export class UserService {
 
     this.logger.log(
       `Users list success: actorUserId=${actorUserId}, ` +
-        `limit=${query.limit}, ` +
-        `status=${query.status ?? 'all'}, ` +
-        `sort=${query.sort}, ` +
-        `order=${query.order}, ` +
-        `hasQ=${Boolean(query.q)}, ` +
-        `hasCursor=${Boolean(query.cursor)}, ` +
+        `limit=${limit}, ` +
+        `status=${status ?? 'all'}, ` +
+        `sort=${sort}, ` +
+        `order=${order}, ` +
+        `hasQ=${Boolean(search)}, ` +
+        `hasCursor=${Boolean(cursor)}, ` +
         `result=200, ` +
         `count=${items.length}`,
     );
@@ -159,10 +200,10 @@ export class UserService {
       const lastUser = pageUsers[pageUsers.length - 1];
       const cursor: UserListCursor = {
         v: 1,
-        sort: query.sort,
-        order: query.order,
+        sort: sort,
+        order: order,
         value:
-          query.sort === 'created_at'
+          sort === 'created_at'
             ? lastUser.createdAt.toISOString()
             : lastUser.email,
         id: lastUser.id,
